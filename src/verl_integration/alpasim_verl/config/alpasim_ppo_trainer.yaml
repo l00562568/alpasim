@@ -1,0 +1,120 @@
+# Alpasim + Alpamayo 1.5 VLA RL training configuration.
+# Extends verl's ppo_trainer defaults for autonomous driving.
+
+hydra:
+  searchpath:
+    - file://verl/trainer/config
+
+defaults:
+  - ppo_trainer
+  - _self_
+
+env:
+  rollout:
+    pipeline_stage_num: 2
+  actor:
+    model:
+      # Alpamayo produces 64 waypoints, treated as 8 chunks of 8
+      num_action_chunks: 8
+      action_dim: 8  # 8 waypoints per chunk (xyz per waypoint)
+  train:
+    simulator_type: alpasim
+    max_episode_steps: 300
+    reward_coef: 1.0
+    only_eval: False
+    video_cfg:
+      save_video: False
+      video_base_dir: /tmp/alpasim_videos
+    num_envs: 4
+    seed: 42
+
+    # Alpasim-specific configuration
+    runtime_address: "localhost:50051"
+    driver_port_base: 6789
+    scenario_ids: []
+    camera_ids:
+      - camera_front_wide_120fov
+    reward:
+      collision_penalty: 10.0
+      offroad_penalty: 5.0
+      progress_bonus: 2.0
+
+  profiler:
+    _target_: verl.utils.profiler.ProfilerConfig
+    tool: ${oc.select:global_profiler.tool,null}
+    enable: False
+    all_ranks: False
+    ranks: []
+    save_path: ${oc.select:global_profiler.save_path,null}
+    tool_config: {}
+
+  disagg_sim:
+    enable: False
+    nnodes: 1
+
+
+actor_rollout_ref:
+  actor:
+    fsdp_config:
+      wrap_policy:
+        # Alpamayo uses Qwen2.5-VL backbone
+        transformer_layer_cls_to_wrap:
+          - Qwen2_5_VLDecoderLayer
+        min_num_params: 0
+      param_offload: False
+      optimizer_offload: False
+      forward_prefetch: True
+      fsdp_size: -1
+    ppo_mini_batch_size: 16
+    ppo_micro_batch_size_per_gpu: 2
+    grad_clip: 1.0
+    clip_ratio_high: 0.28
+    clip_ratio_low: 0.2
+    optim:
+      lr: 2e-6
+      warmup_style: constant
+
+  model:
+    path: "nvidia/Alpamayo-1.5-10B"
+    trust_remote_code: True
+    enable_gradient_checkpointing: True
+    camera_ids:
+      - camera_front_wide_120fov
+    context_length: 4
+    num_traj_samples: 1
+
+  rollout:
+    mode: async_envloop
+    temperature: 0.6
+    prompt_length: 1024
+    tensor_model_parallel_size: 1
+    n: 4
+
+algorithm:
+  adv_estimator: reinforce_plus_plus
+  kl_ctrl:
+    kl_coef: 0.0
+  gamma: 0.99
+  lam: 0.95
+
+
+data:
+  train_batch_size: 4
+  val_batch_size: 4
+  max_prompt_length: 1024
+  max_response_length: 512
+
+trainer:
+  project_name: alpasim_vla_rl
+  experiment_name: alpamayo15_grpo
+  logger:
+    - console
+  n_gpus_per_node: 8
+  n_env_gpus_per_node: 2
+  n_rollout_gpus_per_node: 6
+  nnodes: 1
+  save_freq: 50
+  test_freq: 50
+  total_epochs: 10
+  total_training_steps: 5000
+  val_before_train: False
