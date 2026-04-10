@@ -37,6 +37,7 @@ all = [
 
 # -- Plugin extras --
 transfuser = ["alpasim_transfuser"]
+verl_integration = ["alpasim-verl"]
 
 [tool.uv.workspace]
 members = [
@@ -51,6 +52,7 @@ members = [
   "src/physics",
   "src/tools",
   "src/driver",
+  "src/verl_integration",
   "plugins/*",
 ]
 
@@ -66,6 +68,7 @@ alpasim-tools = { workspace = true }
 alpasim_driver = { workspace = true }
 alpasim_transfuser = { workspace = true }
 alpasim_wizard = { workspace = true }
+alpasim-verl = { workspace = true }
 
 
 [tool.uv]

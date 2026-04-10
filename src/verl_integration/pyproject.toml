@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=75.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alpasim-verl"
+version = "0.1.0"
+description = "Alpasim + Alpamayo 1.5 integration with verl RL framework for VLA training"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "alpasim-grpc",
+    "alpasim-eval",
+    "grpcio>=1.66",
+    "grpcio-tools>=1.66",
+    "torch>=2.4",
+    "numpy>=1.26",
+    "Pillow>=10.0",
+    "hydra-core>=1.3",
+    "omegaconf>=2.3",
+    "datasets>=2.18",
+]
+
+[project.optional-dependencies]
+alpamayo = [
+    "alpamayo1_5",
+]
+verl = [
+    "verl",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["alpasim_verl*"]

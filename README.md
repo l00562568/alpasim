@@ -55,6 +55,40 @@ AlpaSim currently supports the following driver policies:
 Stay tuned for additional model support. [Contributions](#contributing) from the community are
 appreciated.
 
+## VLA Reinforcement Learning Integration (verl)
+
+AlpaSim can be used as a closed-loop simulation environment for reinforcement learning of
+Vision-Language-Action (VLA) models via integration with the
+[verl](https://github.com/verl-project/verl) RL framework and
+[Alpamayo 1.5](https://github.com/NVlabs/alpamayo1.5).
+
+This enables a **training-inference-simulation** unified pipeline:
+
+1. **Simulation** — AlpaSim runs closed-loop driving with neural rendering
+2. **Inference** — Alpamayo 1.5 generates trajectory predictions with Chain-of-Causation reasoning
+3. **Training** — verl runs distributed GRPO/PPO on the VLM backbone
+
+### Quick Start (verl Integration)
+
+```bash
+# 1. Start the AlpaSim runtime daemon
+uv run python -m alpasim_runtime.simulate --serve --user-config runtime.yaml
+
+# 2. Launch RL training
+cd src/verl_integration
+bash alpasim_verl/run_alpasim_grpo.sh
+```
+
+For detailed architecture and implementation, see
+[docs/verl_integration/PLAN.md](docs/verl_integration/PLAN.md).
+
+Key components in `src/verl_integration/alpasim_verl/`:
+- `envs/alpasim_env.py` — Gym-compatible AlpaSim environment wrapper
+- `models/alpamayo_rollout.py` — Alpamayo 1.5 rollout adapter for trajectory generation
+- `models/alpamayo_actor.py` — GRPO/PPO actor for VLM CoC reasoning
+- `main_ppo.py` — Training entry point
+- `config/alpasim_ppo_trainer.yaml` — Hydra training configuration
+
 ## Getting Started
 
 To run simulations locally (Docker Compose, single machine), see the [Tutorial](docs/TUTORIAL.md).
@@ -74,6 +108,7 @@ For cluster or SLURM deployment, see `src/tools/run-on-slurm`.
 - **[Contributing](CONTRIBUTING.md)**: Code style, coordinate conventions, and PR process
 - **[Developer Quick Reference](AGENTS.md)**: Build commands, testing, and CI workflow
 - **[Test Suites & Scenes](data/scenes/README.md)**: Available scene datasets
+- **[verl RL Integration Plan](docs/verl_integration/PLAN.md)**: VLA RL training architecture
 
 ### **Sample Data**
 
